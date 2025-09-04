@@ -1,0 +1,71 @@
+
+
+services:
+  database:
+    image: postgres:latest
+    container_name: db
+    restart: always
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    env_file:
+      - .env
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    networks:
+      - backend
+
+  adminer:
+    image: adminer:latest
+    container_name: adminer
+    restart: always
+    depends_on:
+      - database
+    ports:
+      - "8091:8080"
+    networks:
+      - backend
+
+  web-app:
+    build:
+      context: ./web-app
+      dockerfile: Dockerfile
+    container_name: web_app
+    restart: always
+    ports:
+      - "8090:5000"
+    depends_on:
+      - api
+      - database
+    volumes:
+      - ./web-app:/app
+    networks:
+      - frontend
+    command: >
+      sh -c "cp /app/app_copy.py /app/app.py && cp /app/students_copy.html /app/templates/students.html && python3 /app/app.py"
+
+  api:
+    build: 
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: api
+    restart: always
+    depends_on:
+      - database
+    networks:
+      - backend
+      - frontend
+    volumes:
+      - ./api:/usr/src/app
+
+
+networks:
+  backend:
+    driver: bridge
+  frontend:
+    driver: bridge
+
+volumes:
+  db_data:
+
